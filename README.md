@@ -29,6 +29,67 @@ docker-compose up -d
 
 2. After this, open your browser at http://localhost:5500
 
+## Integration with other web applications
+
+Reconmap is designed to be flexible and can be integrated with other web applications. This can be achieved through API integration, authentication integration, and UI integration.
+
+### Integrated deployment using Docker Compose
+
+This repository provides an example of an integrated deployment using `docker-compose`. This setup uses a reverse proxy to serve the Reconmap web client under a sub-path (`/reconmap`) and to proxy requests to the API and authentication services.
+
+To run the integrated deployment:
+
+1.  Start the docker containers using the `docker-compose.integrated.yml` file:
+    ```sh
+    docker-compose -f docker-compose.integrated.yml up -d
+    ```
+2.  Open your browser at `http://localhost/reconmap`.
+
+This setup is defined in the following files:
+*   `docker-compose.integrated.yml`: The Docker Compose file for the integrated deployment.
+*   `nginx.conf`: The Nginx configuration for the reverse proxy.
+*   `environment.integrated.js`: The frontend configuration for the integrated deployment.
+
+### Integration points
+
+Here are the main integration points that you can use to customize your Reconmap deployment:
+
+#### API Integration
+
+The Reconmap backend exposes a REST API that can be used to interact with the application programmatically. You can use this API to automate tasks, create custom reports, or to integrate Reconmap with other tools.
+
+The API is served by the `api` service. In the integrated deployment example, it is available under the `/api` path.
+
+You can find the API documentation in the [developer manual](https://docs.reconmap.com/developer-manual/rest-api.html).
+
+#### Authentication Integration
+
+Reconmap uses [Keycloak](https://www.keycloak.org/) for identity and access management. Keycloak is a standard-based (OAuth 2.0, OpenID Connect) identity provider, which makes it easy to integrate with other applications.
+
+You can configure Reconmap to:
+*   Use an existing Keycloak instance.
+*   Delegate authentication to other identity providers (e.g., LDAP, Active Directory, or social providers).
+
+The Keycloak configuration is located in `config.json` for the backend and `environment.js` for the frontend.
+
+#### UI Integration
+
+The Reconmap frontend is a single-page application that can be configured to fit into your existing web environment.
+
+##### Context Path
+
+You can serve the Reconmap web client from a sub-path of your domain (e.g., `www.your-company.com/reconmap`). This is configured using the `VITE_CONTEXT_PATH` variable in the `environment.js` file.
+
+The `docker-compose.integrated.yml` example demonstrates how to do this using a reverse proxy.
+
+##### CORS
+
+To allow other web applications to make requests to the Reconmap API, you need to configure the Cross-Origin Resource Sharing (CORS) settings. This is done in the `cors.allowedOrigins` section of the `config.json` file. You need to add the domains of your other web applications to this list.
+
+##### White-labeling
+
+You can customize the look and feel of Reconmap by changing the logo. The `VITE_LOGO_URL` variable in the `environment.js` file allows you to specify a custom logo.
+
 ## How to contribute
 
 Here are some things you could do to become a contributor:

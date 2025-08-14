@@ -1,0 +1,94 @@
+version: "3.8"
+
+services:
+  reverse-proxy:
+    image: nginx:1.25
+    container_name: rmap-reverse-proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - web-client
+      - api
+      - keycloak
+
+  redis:
+    container_name: rmap-redis
+    image: redis:7.4
+    command: redis-server --requirepass REconDIS
+    restart: unless-stopped
+    volumes:
+      - ./data-redis:/data
+
+  mysql:
+    container_name: rmap-mysql
+    image: quay.io/reconmap/rest-api-db:latest
+    restart: unless-stopped
+    volumes:
+      - ./data-mysql:/var/lib/mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: reconmuppet
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  keycloak:
+    container_name: reconmap-keycloak-1
+    image: quay.io/reconmap/keycloak-custom:latest
+    command: "start --hostname=http://localhost:8080 --proxy-headers xforwarded --http-enabled true --import-realm"
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KEYCLOAK_WELCOME_THEME: "reconmap-theme"
+      KEYCLOAK_DEFAULT_THEME: "reconmap-theme"
+      JAVA_OPTS_APPEND: "-Xms512m -Xmx1024m" # Removed conflicting GC options
+      KC_DB_VENDOR: MYSQL
+      KC_DB: mysql
+      KC_DB_URL: 'jdbc:mysql://rmap-mysql/keycloak'
+      KC_DB_DATABASE: keycloak
+      KC_DB_USERNAME: keycloaker
+      KC_DB_PASSWORD: keycloaked
+      KC_LOG_LEVEL: DEBUG
+      VAR_ADMIN_CLI_SECRET: "xxxxxxxxxxxxxxxxxxyyyyyyyyyyyyyy"
+      VAR_WEB_CLIENT_URL: "http://localhost/reconmap"
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  web-client:
+    container_name: rmap-web-client
+    image: quay.io/reconmap/web-client:master
+    restart: unless-stopped
+    volumes:
+      - ./environment.integrated.js:/usr/share/nginx/html/environment.js:ro
+
+  api:
+    container_name: rmap-api
+    image: quay.io/reconmap/rest-api:latest
+    restart: unless-stopped
+    volumes:
+      - "./config.json:/var/www/webapp/config.json"
+      - "./logs:/var/www/webapp/logs/"
+      - "./data:/var/www/webapp/data/"
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_USER: default
+      REDIS_PASSWORD: REconDIS
+
+  agent:
+    container_name: rmap-agent
+    image: quay.io/reconmap/agent:latest
+    restart: unless-stopped
+    ports:
+      - "5520:5520"
+    environment:
+      JWT_SECRET: "One long key of your own"
+      VALID_ORIGINS: http://localhost
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: REconDIS
